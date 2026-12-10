@@ -1,1 +1,32 @@
-EXO-LAB // Cosmic Pocket TerrariumSculpt alien worlds, plant bioluminescent flora, trigger cosmic events, and save discoveries locally in a single-file interactive exoplanet sandbox.Quick StartDownload or clone index.html.Double-click index.html to open it in any modern browser (Chrome, Edge, Firefox, or Safari).Drag to orbit your planet, click the surface to plant glowing flora, and toggle SYNTH in the top bar for ambient Web Audio soundscapes.Key Features3D Orbit & Life Seeding: Drag anywhere to rotate or tilt your planet in 3D perspective, or click/tap directly on the surface to grow glowing bioluminescent organisms.Real-Time Terraforming: Adjust ocean/hydrosphere levels, atmospheric glow, planetary ring systems, axial spin speed, and switch across 5 exotic biome palettes.Cosmic Events: Launch meteor showers, ignite geomagnetic solar flares, or warp to procedurally generated worlds.Adaptive Procedural Synth: Toggle SYNTH for a generative Web Audio drone and chime soundscape shaped by the current biome and atmosphere.Discovery Codex: Save favorite planets locally and reload them anytime from the CODEX drawer.ControlsInputActionDrag on CanvasOrbit and tilt the 3D planetClick / Tap SurfaceSeed bioluminescent alien organismsTerraforming ControlsAdjust oceans, atmosphere, rings, spin speed, and biome paletteTop Bar & CodexTrigger cosmic events, toggle Web Audio synth, and save/load worldsBuilt WithSingle-file HTML5, CSS3, and Vanilla JavaScriptHTML5 Canvas rendering & Web Audio API procedural synthesisBrowser localStorage for saving discovered worlds to the Codex
+# KINETIC // Retro-Tactile Modular Synth & Tape Looper
+
+A hardware-inspired pocket synthesizer, 4-track tape deck looper, and 16-step beat/melody workstation powered by pure Web Audio API DSP and HTML5 Canvas.
+
+## Quick Start
+
+1. Save or download `kinetic_synth.html`.
+2. Open `kinetic_synth.html` in any modern web browser (Chrome, Edge, Firefox, or Safari).
+3. Load a preset or hit play, program steps on the 16-step grid, and play notes via mouse, touch, or your computer keyboard.
+
+## Key Features
+
+* **OLED Telemetry Display:** Real-time 60fps oscilloscope waveform, dual-channel FFT spectrum analyzer, and spinning cassette tape reels with magnetic flutter physics.
+* **4-Track Tape Looper & 16-Step Sequencer:** Independent **DRUMS**, **BASS**, **LEAD**, and **TEXTURE** tracks with Mute (`M`), Solo (`S`), Live Overdub Arming (`● REC`), Clear, volume faders, instant genre presets (**CYBERPUNK**, **LO-FI CHILL**, **SYNTHWAVE**, **GLITCH IDM**), and **RANDOMIZE GROOVE**.
+* **Tactile Rotary DSP FX Rack:** Drag vertically on hardware knobs to sculpt **Cutoff**, **Resonance**, **Tape Echo**, **Bitcrusher Crunch**, and **Space Reverb**, plus a **Tape Speed / Wobble** fader for pitch and warble effects.
+* **Playable 2-Octave Synth:** Play across **5 synth engines** (**Analog Saw**, **FM E-Piano**, **Sub Bass**, **Acid 303**, and **Chip Pulse**) with live overdub recording onto an armed track.
+
+## Controls
+
+| Input | Action |
+| :--- | :--- |
+| `Z–M` & `Q–U` (QWERTY) | Play synth notes across the two-octave keyboard |
+| `Mouse / Touch on Keys` | Play notes and trigger sounds |
+| `16-Step Matrix` | Toggle or program beat and melody steps across tracks |
+| `Vertical Drag on Knobs` | Adjust rotary DSP effects (**Cutoff**, **Resonance**, **Tape Echo**, **Bitcrusher**, **Reverb**) |
+| `Faders & Track Buttons` | Control track levels, **Tape Speed / Wobble**, Mute (`M`), Solo (`S`), and Overdub (`● REC`) |
+
+## Built With
+
+* Single-file HTML5, CSS3, and Vanilla JavaScript
+* Web Audio API real-time synthesis, filtering, delay/echo, and metering
+* HTML5 Canvas for 60fps oscilloscope, FFT spectrum, and tape reel visuals
