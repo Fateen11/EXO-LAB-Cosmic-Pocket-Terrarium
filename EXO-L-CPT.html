@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXO-LAB // Cosmic Pocket Terrarium</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#05070e',
+            panel: 'rgba(13, 18, 34, 0.72)',
+            borderGlow: 'rgba(99, 179, 237, 0.18)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      background-color: #05070e;
+      color: #e2e8f0;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Custom tactile sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+      border: 2px solid #ffffff;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #7dd3fc;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+
+    /* Glassmorphic custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.55);
+    }
+
+    .glass-panel {
+      background: rgba(11, 16, 30, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .tactile-btn {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tactile-btn:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .animate-pulse-slow {
+      animation: pulseSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-void">
+
+  <!-- Full-Viewport Interactive Space Canvas -->
+  <canvas id="cosmosCanvas"></canvas>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 border border-sky-400/30 shadow-lg">
+      <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+      <span id="toastText" class="font-mono text-xs tracking-wider text-sky-100 uppercase">System Initialized</span>
+    </div>
+  </div>
+
+  <!-- Top Telemetry Header -->
+  <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand & Planet Designation -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400/20 to-fuchsia-500/20 border border-sky-400/30 flex items-center justify-center relative overflow-hidden">
+        <div class="w-4 h-4 rounded-full bg-gradient-to-tr from-sky-400 to-emerald-300 shadow-[0_0_12px_#38bdf8]"></div>
+        <div class="absolute w-7 h-2 border border-fuchsia-400/60 rounded-full -rotate-25"></div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[10px] tracking-widest uppercase text-sky-400">EXO-TERRARIUM v4.2</span>
+          <span id="planetClassBadge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">BIOLUMINESCENT</span>
+        </div>
+        <div class="flex items-center gap-2 mt-0.5">
+          <h1 id="planetNameDisplay" class="font-display font-bold text-base sm:text-lg tracking-tight text-white">KEPLER-904X</h1>
+          <button id="rerollNameBtn" title="Generate New Designation" class="text-slate-400 hover:text-sky-300 transition-colors p-1 rounded-lg hover:bg-white/5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Quick Actions: Audio Synth, Randomize, Discovery Log -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="audioToggleBtn" class="tactile-btn glass-panel rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono text-slate-300 hover:text-white hover:border-sky-400/40" title="Toggle Cosmic Ambient Synth">
+        <span id="audioIndicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="audioLabel">SYNTH: OFF</span>
+      </button>
+
+      <button id="randomizeBtn" class="tactile-btn glass-panel rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono font-semibold text-sky-300 hover:text-white bg-sky-500/10 hover:bg-sky-500/20 border-sky-400/30">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+        <span class="hidden sm:inline">WARP NEW WORLD</span>
+        <span class="sm:hidden">WARP</span>
+      </button>
+
+      <button id="logDrawerBtn" class="tactile-btn glass-panel rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono text-amber-300 hover:text-amber-200 border-amber-400/25">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        <span class="hidden md:inline">CODEX</span>
+        <span id="savedCountBadge" class="px-1.5 py-0.2 bg-amber-400/20 rounded-md text-[11px]">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Telemetry Readout (Top Left under header on Desktop, compact on mobile) -->
+  <div class="fixed top-20 left-3 sm:left-4 z-20 pointer-events-none hidden sm:flex flex-col gap-1.5 font-mono text-[11px] text-slate-400">
+    <div class="glass-panel rounded-xl px-3 py-2 flex items-center gap-4">
+      <div>
+        <span class="text-slate-500 block text-[9px]">SURFACE TEMP</span>
+        <span id="statTemp" class="text-sky-300 font-semibold">-42°C</span>
+      </div>
+      <div class="w-px h-6 bg-slate-700/60"></div>
+      <div>
+        <span class="text-slate-500 block text-[9px]">GRAVITY</span>
+        <span id="statGrav" class="text-emerald-300 font-semibold">1.14 G</span>
+      </div>
+      <div class="w-px h-6 bg-slate-700/60"></div>
+      <div>
+        <span class="text-slate-500 block text-[9px]">BIOMASS</span>
+        <span id="statLife" class="text-fuchsia-300 font-semibold">84%</span>
+      </div>
+    </div>
+    <div class="text-[10px] text-slate-400/80 pl-1">
+      [DRAG] Orbit planet • [CLICK/TAP] Plant alien flora or launch probe
+    </div>
+  </div>
+
+  <!-- Bottom Control Deck (Responsive Dock) -->
+  <aside class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-30 flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3 pointer-events-none">
+
+    <!-- Left/Center: Terraforming Sliders -->
+    <div class="glass-panel rounded-2xl p-3.5 sm:p-4 pointer-events-auto w-full lg:max-w-xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="font-mono text-[11px] tracking-widest uppercase text-slate-400 flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          TERRAFORMING PARAMETERS
+        </span>
+        <!-- Biome Palette Selector Pills -->
+        <div class="flex items-center gap-1.5" id="biomeSwatches">
+          <button data-biome="0" class="w-5 h-5 rounded-full border-2 border-white bg-gradient-to-tr from-indigo-600 via-cyan-400 to-emerald-300 transition-transform hover:scale-110" title="Bioluminescent Reef"></button>
+          <button data-biome="1" class="w-5 h-5 rounded-full border border-white/30 bg-gradient-to-tr from-rose-900 via-orange-500 to-amber-300 transition-transform hover:scale-110" title="Magma Caldera"></button>
+          <button data-biome="2" class="w-5 h-5 rounded-full border border-white/30 bg-gradient-to-tr from-fuchsia-900 via-purple-500 to-pink-300 transition-transform hover:scale-110" title="Vaporwave Synth-Mist"></button>
+          <button data-biome="3" class="w-5 h-5 rounded-full border border-white/30 bg-gradient-to-tr from-slate-900 via-teal-600 to-lime-300 transition-transform hover:scale-110" title="Toxic Spore Jungle"></button>
+          <button data-biome="4" class="w-5 h-5 rounded-full border border-white/30 bg-gradient-to-tr from-blue-950 via-sky-400 to-white transition-transform hover:scale-110" title="Cryo-Diamond Glacier"></button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <!-- Slider 1: Ocean / Liquid Level -->
+        <div>
+          <div class="flex justify-between font-mono text-[10px] mb-1">
+            <span class="text-slate-400">HYDROSPHERE</span>
+            <span id="valWater" class="text-sky-300">55%</span>
+          </div>
+          <input id="sliderWater" type="range" min="0" max="100" value="55" />
+        </div>
+
+        <!-- Slider 2: Atmosphere Glow -->
+        <div>
+          <div class="flex justify-between font-mono text-[10px] mb-1">
+            <span class="text-slate-400">ATMOSPHERE</span>
+            <span id="valAtmo" class="text-cyan-300">65%</span>
+          </div>
+          <input id="sliderAtmo" type="range" min="0" max="100" value="65" />
+        </div>
+
+        <!-- Slider 3: Planetary Rings -->
+        <div>
+          <div class="flex justify-between font-mono text-[10px] mb-1">
+            <span class="text-slate-400">RING SYSTEM</span>
+            <span id="valRings" class="text-fuchsia-300">70%</span>
+          </div>
+          <input id="sliderRings" type="range" min="0" max="100" value="70" />
+        </div>
+
+        <!-- Slider 4: Spin & Orbital Speed -->
+        <div>
+          <div class="flex justify-between font-mono text-[10px] mb-1">
+            <span class="text-slate-400">AXIAL SPIN</span>
+            <span id="valSpin" class="text-amber-300">40%</span>
+          </div>
+          <input id="sliderSpin" type="range" min="0" max="100" value="40" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Cosmic Phenomenon Triggers & Log Button -->
+    <div class="glass-panel rounded-2xl p-3 sm:p-4 pointer-events-auto flex flex-wrap items-center justify-between lg:justify-end gap-2">
+      <button id="btnSeedFlora" class="tactile-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 font-mono text-xs flex items-center justify-center gap-1.5">
+        <span>🌿</span>
+        <span>SEED FLORA</span>
+      </button>
+
+      <button id="btnMeteor" class="tactile-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/30 text-orange-200 font-mono text-xs flex items-center justify-center gap-1.5">
+        <span>☄️</span>
+        <span>METEOR SHOWER</span>
+      </button>
+
+      <button id="btnAurora" class="tactile-btn flex-1 sm:flex-initial px-3 py-2.5 rounded-xl bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/30 text-fuchsia-200 font-mono text-xs flex items-center justify-center gap-1.5">
+        <span>🌌</span>
+        <span>SOLAR FLARE</span>
+      </button>
+
+      <button id="btnSaveWorld" class="tactile-btn w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-mono font-semibold text-xs shadow-[0_0_20px_rgba(56,189,248,0.35)] flex items-center justify-center gap-1.5">
+        <span>✦</span>
+        <span>LOG DISCOVERY</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Slide-Over Discovery Codex Drawer -->
+  <div id="codexModal" class="fixed inset-0 z-50 hidden">
+    <div id="codexBackdrop" class="absolute inset-0 bg-black/65 backdrop-blur-sm transition-opacity"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-md glass-panel border-l border-slate-700/60 p-5 flex flex-col z-10">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <span class="font-mono text-[10px] tracking-widest text-amber-400 uppercase">ARCHIVE DATABASE</span>
+          <h2 class="font-display font-bold text-xl text-white">Discovered Exoplanets</h2>
+        </div>
+        <button id="closeCodexBtn" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="savedPlanetsList" class="flex-1 overflow-y-auto py-4 space-y-3">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-mono text-slate-400">
+        <span>LOCAL STORAGE SYNCED</span>
+        <button id="clearCodexBtn" class="text-rose-400 hover:text-rose-300 underline">PURGE ALL</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * EXO-LAB // COSMIC POCKET TERRARIUM
+     * Single-file procedural planet generator, interactive canvas simulation,
+     * Web Audio ambient synthesizer, and persistent localStorage discovery codex.
+     */
+
+    // =========================================================================
+    // 1. PROCEDURAL WEB AUDIO ENGINE (Zero external audio files)
+    // =========================================================================
+    class CosmicAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.masterGain = null;
+        this.droneOsc1 = null;
+        this.droneOsc2 = null;
+        this.filterNode = null;
+        this.lfo = null;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Warm lowpass filter for space pad
+        this.filterNode = this.ctx.createBiquadFilter();
+        this.filterNode.type = 'lowpass';
+        this.filterNode.frequency.value = 340;
+        this.filterNode.Q.value = 3.5;
+        this.filterNode.connect(this.masterGain);
+
+        // Dual detuned space oscillators
+        this.droneOsc1 = this.ctx.createOscillator();
+        this.droneOsc1.type = 'sine';
+        this.droneOsc1.frequency.value = 65.41; // C2
+
+        this.droneOsc2 = this.ctx.createOscillator();
+        this.droneOsc2.type = 'triangle';
+        this.droneOsc2.frequency.value = 98.00; // G2
+
+        const subGain = this.ctx.createGain();
+        subGain.gain.value = 0.25;
+
+        this.droneOsc1.connect(this.filterNode);
+        this.droneOsc2.connect(subGain);
+        subGain.connect(this.filterNode);
+
+        // Slow LFO modulating filter cutoff
+        this.lfo = this.ctx.createOscillator();
+        this.lfo.type = 'sine';
+        this.lfo.frequency.value = 0.12;
+        const lfoGain = this.ctx.createGain();
+        lfoGain.gain.value = 140;
+        this.lfo.connect(lfoGain);
+        lfoGain.connect(this.filterNode.frequency);
+
+        this.droneOsc1.start();
+        this.droneOsc2.start();
+        this.lfo.start();
+      }
+
+      toggle() {
+        this.init();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.isPlaying = !this.isPlaying;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.isPlaying ? 0.22 : 0.0, now, 0.4);
+        return this.isPlaying;
+      }
+
+      updateHarmonics(biomeIndex, atmoLevel) {
+        if (!this.ctx || !this.isPlaying) return;
+        const roots = [65.41, 55.00, 73.42, 61.74, 82.41]; // C2, A1, D2, B1, E2
+        const base = roots[biomeIndex % roots.length];
+        const now = this.ctx.currentTime;
+        this.droneOsc1.frequency.setTargetAtTime(base, now, 0.5);
+        this.droneOsc2.frequency.setTargetAtTime(base * 1.498, now, 0.5);
+        this.filterNode.frequency.setTargetAtTime(220 + atmoLevel * 4.5, now, 0.3);
+      }
+
+      playChime(pitchMultiplier = 1) {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+        const freq = notes[Math.floor(Math.random() * notes.length)] * pitchMultiplier;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.02, now + 0.6);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.95);
+      }
+
+      playMeteorSound() {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220 + Math.random() * 120, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.55);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+
+        osc.connect(gain);
+        gain.connect(this.filterNode);
+        osc.start(now);
+        osc.stop(now + 0.65);
+      }
+
+      playWarpSound() {
+        if (!this.ctx || !this.isPlaying) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.35);
+        osc.frequency.exponentialRampToValueAtTime(165, now + 0.8);
+
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.9);
+      }
+    }
+
+    const soundFX = new CosmicAudioEngine();
+
+    // =========================================================================
+    // 2. BIOME PALETTES & PROCEDURAL NAMING DATA
+    // =========================================================================
+    const BIOMES = [
+      {
+        name: 'BIOLUMINESCENT',
+        coreDark: '#0b192c',
+        landLow: '#115e59',
+        landHigh: '#34d399',
+        ocean: '#0284c7',
+        oceanHighlight: '#38bdf8',
+        atmo: '#22d3ee',
+        ringA: 'rgba(56, 189, 248, 0.55)',
+        ringB: 'rgba(167, 139, 250, 0.35)',
+        floraColors: ['#34d399', '#22d3ee', '#a78bfa', '#f472b6'],
+        tempBase: 14
+      },
+      {
+        name: 'MAGMA CALDERA',
+        coreDark: '#1c0a0a',
+        landLow: '#7f1d1d',
+        landHigh: '#f97316',
+        ocean: '#ea580c',
+        oceanHighlight: '#facc15',
+        atmo: '#fb923c',
+        ringA: 'rgba(251, 146, 60, 0.6)',
+        ringB: 'rgba(244, 63, 94, 0.3)',
+        floraColors: ['#facc15', '#fb923c', '#f43f5e', '#fef08a'],
+        tempBase: 410
+      },
+      {
+        name: 'SYNTH-NEBULA',
+        coreDark: '#190b28',
+        landLow: '#581c87',
+        landHigh: '#e879f9',
+        ocean: '#4f46e5',
+        oceanHighlight: '#22d3ee',
+        atmo: '#f472b6',
+        ringA: 'rgba(232, 121, 249, 0.6)',
+        ringB: 'rgba(34, 211, 238, 0.45)',
+        floraColors: ['#f472b6', '#22d3ee', '#c084fc', '#fde047'],
+        tempBase: -18
+      },
+      {
+        name: 'XENO-SPORE',
+        coreDark: '#071a12',
+        landLow: '#14532d',
+        landHigh: '#a3e635',
+        ocean: '#0d9488',
+        oceanHighlight: '#bef264',
+        atmo: '#4ade80',
+        ringA: 'rgba(163, 230, 53, 0.5)',
+        ringB: 'rgba(45, 212, 191, 0.35)',
+        floraColors: ['#a3e635', '#4ade80', '#2dd4bf', '#facc15'],
+        tempBase: 36
+      },
+      {
+        name: 'CRYO-GLACIER',
+        coreDark: '#091526',
+        landLow: '#1e3a8a',
+        landHigh: '#e0f2fe',
+        ocean: '#0369a1',
+        oceanHighlight: '#bae6fd',
+        atmo: '#7dd3fc',
+        ringA: 'rgba(186, 230, 253, 0.65)',
+        ringB: 'rgba(125, 211, 252, 0.3)',
+        floraColors: ['#e0f2fe', '#7dd3fc', '#c4b5fd', '#67e8f9'],
+        tempBase: -165
+      }
+    ];
+
+    const PREFIXES = ['KEPLER', 'GLIESE', 'TRAPPIST', 'PROXIMA', 'ANDROMEDA', 'CYGNUS', 'VELA', 'ORION', 'LYRA', 'HYPERION', 'KRYPTON', 'NOVA'];
+    const SUFFIXES = ['PRIME', 'IX', '404B', 'OMEGA', '7G', 'X', 'DELTA', 'ZERO', 'V', '11C', 'AETHER', '9'];
+
+    function generatePlanetName() {
+      const p = PREFIXES[Math.floor(Math.random() * PREFIXES.length)];
+      const s = SUFFIXES[Math.floor(Math.random() * SUFFIXES.length)];
+      const num = Math.floor(10 + Math.random() * 89);
+      return `${p}-${num}${s}`;
+    }
+
+    // =========================================================================
+    // 3. PLANET SIMULATION STATE & PROCEDURAL NOISE HELPERS
+    // =========================================================================
+    const state = {
+      name: 'KEPLER-904X',
+      seed: Math.random() * 1000,
+      biomeIndex: 0,
+      water: 55,
+      atmo: 65,
+      rings: 70,
+      spin: 40,
+      rotationAngle: 0,
+      tiltAngle: -0.26,
+      isDragging: false,
+      lastPointerX: 0,
+      lastPointerY: 0,
+      dragVelocityX: 0,
+      solarFlareTimer: 0,
+      flora: [],     // Alien bioluminescent organisms on surface
+      meteors: [],   // Active shooting stars / impacts
+      satellites: [],// Orbiting tiny moons / probes
+      stars: []      // Background deep space starfield
+    };
+
+    // Deterministic pseudo-random helper
+    function hash2D(x, y, seed) {
+      const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
+    // Smooth value noise for organic continent generation
+    function smoothNoise(x, y, seed) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+
+      const a = hash2D(ix, iy, seed);
+      const b = hash2D(ix + 1, iy, seed);
+      const c = hash2D(ix, iy + 1, seed);
+      const d = hash2D(ix + 1, iy + 1, seed);
+
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm(x, y, seed) {
+      let val = 0;
+      let amp = 0.5;
+      let freq = 1.0;
+      for (let i = 0; i < 4; i++) {
+        val += amp * smoothNoise(x * freq, y * freq, seed);
+        freq *= 2.05;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    // =========================================================================
+    // 4. CANVAS SETUP & ENTITY SPAWNERS
+    // =========================================================================
+    const canvas = document.getElementById('cosmosCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      generateStarfield();
+    }
+
+    function generateStarfield() {
+      state.stars = [];
+      const count = Math.floor((width * height) / 5500);
+      for (let i = 0; i < count; i++) {
+        state.stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: Math.random() * 1.8 + 0.3,
+          alpha: Math.random() * 0.8 + 0.2,
+          twinkleSpeed: Math.random() * 0.03 + 0.005,
+          phase: Math.random() * Math.PI * 2,
+          tint: Math.random() > 0.8 ? '#7dd3fc' : (Math.random() > 0.85 ? '#f0abfc' : '#ffffff')
+        });
+      }
+    }
+
+    function seedAlienFlora(count = 14) {
+      const biome = BIOMES[state.biomeIndex];
+      for (let i = 0; i < count; i++) {
+        // Spherical coordinates on the planet surface
+        const lon = Math.random() * Math.PI * 2;
+        const lat = (Math.random() - 0.5) * Math.PI * 0.85;
+        state.flora.push({
+          lon,
+          lat,
+          size: 3 + Math.random() * 6,
+          pulsePhase: Math.random() * Math.PI * 2,
+          color: biome.floraColors[Math.floor(Math.random() * biome.floraColors.length)],
+          type: Math.random() > 0.5 ? 'spore' : 'crystal'
+        });
+      }
+      if (state.flora.length > 95) {
+        state.flora.splice(0, state.flora.length - 95);
+      }
+      updateTelemetryUI();
+    }
+
+    function spawnSatellites() {
+      state.satellites = [];
+      const numMoons = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < numMoons; i++) {
+        state.satellites.push({
+          orbitRadiusMult: 1.48 + i * 0.38,
+          angle: Math.random() * Math.PI * 2,
+          speed: (0.006 + Math.random() * 0.008) * (i % 2 === 0 ? 1 : -1),
+          size: 4 + Math.random() * 5,
+          color: i === 0 ? '#cbd5e1' : '#f472b6'
+        });
+      }
+    }
+
+    function triggerMeteorShower(burstCount = 10) {
+      const cx = width / 2;
+      const cy = height / 2;
+      const planetR = getPlanetRadius();
+
+      for (let i = 0; i < burstCount; i++) {
+        setTimeout(() => {
+          const startX = cx + (Math.random() - 0.2) * width * 0.9;
+          const startY = -40 - Math.random() * 120;
+          const targetX = cx + (Math.random() - 0.5) * planetR * 1.4;
+          const targetY = cy + (Math.random() - 0.5) * planetR * 1.4;
+          const angle = Math.atan2(targetY - startY, targetX - startX);
+          const speed = 9 + Math.random() * 7;
+
+          state.meteors.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            targetY,
+            length: 45 + Math.random() * 50,
+            alpha: 1,
+            color: Math.random() > 0.4 ? '#fb923c' : '#38bdf8'
+          });
+          if (i % 3 === 0) soundFX.playMeteorSound();
+        }, i * 110);
+      }
+    }
+
+    function getPlanetRadius() {
+      const minDim = Math.min(width, height);
+      return Math.max(85, Math.min(185, minDim * 0.23));
+    }
+
+    // =========================================================================
+    // 5. MAIN RENDERING LOOP (60FPS PROCEDURAL PLANET & ATMOSPHERE)
+    // =========================================================================
+    let frameTime = 0;
+
+    function render() {
+      frameTime += 0.016;
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2 - (width < 640 ? 22 : 0);
+      const R = getPlanetRadius();
+      const biome = BIOMES[state.biomeIndex];
+
+      // 1. Deep Space Background Nebula Gradient
+      const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.max(width, height) * 0.8);
+      bgGrad.addColorStop(0, '#0d152a');
+      bgGrad.addColorStop(0.55, '#060913');
+      bgGrad.addColorStop(1, '#030408');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Solar Flare Flash Overlay
+      if (state.solarFlareTimer > 0) {
+        state.solarFlareTimer -= 0.018;
+        const flareGrad = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 3.2);
+        flareGrad.addColorStop(0, `rgba(244, 114, 182, ${state.solarFlareTimer * 0.35})`);
+        flareGrad.addColorStop(0.5, `rgba(56, 189, 248, ${state.solarFlareTimer * 0.22})`);
+        flareGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = flareGrad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // 2. Twinkling Starfield
+      for (const s of state.stars) {
+        const twinkle = 0.5 + 0.5 * Math.sin(frameTime * 2 + s.phase);
+        ctx.globalAlpha = s.alpha * (0.4 + 0.6 * twinkle);
+        ctx.fillStyle = s.tint;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Update rotation & inertia
+      const baseSpin = (state.spin / 100) * 0.012;
+      if (!state.isDragging) {
+        state.rotationAngle += baseSpin + state.dragVelocityX;
+        state.dragVelocityX *= 0.94;
+      }
+
+      // 3. Back Half of Planetary Rings (Behind Planet)
+      if (state.rings > 2) {
+        drawRings(cx, cy, R, biome, true);
+      }
+
+      // 4. Outer Atmospheric Halo Glow
+      if (state.atmo > 2) {
+        const atmoScale = 1.12 + (state.atmo / 100) * 0.28;
+        const atmoGrad = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * atmoScale);
+        atmoGrad.addColorStop(0, biome.atmo);
+        atmoGrad.addColorStop(0.45, hexToRgba(biome.atmo, 0.25 * (state.atmo / 100)));
+        atmoGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * atmoScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 5. Planet Sphere Clipping & Procedural Continents
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Base Ocean / Liquid Core
+      const oceanGrad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.35, R * 0.1, cx, cy, R * 1.15);
+      oceanGrad.addColorStop(0, biome.oceanHighlight);
+      oceanGrad.addColorStop(0.55, biome.ocean);
+      oceanGrad.addColorStop(1, biome.coreDark);
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      // Procedural Continents & Terrain Bands
+      drawProceduralTerrain(cx, cy, R, biome);
+
+      // Bioluminescent Alien Flora on Visible Hemisphere
+      drawSurfaceFlora(cx, cy, R);
+
+      // Volumetric Day/Night Shadow Crescent
+      const shadowGrad = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.38, R * 0.25, cx + R * 0.15, cy + R * 0.15, R * 1.25);
+      shadowGrad.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
+      shadowGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.15)');
+      shadowGrad.addColorStop(0.85, 'rgba(2, 6, 18, 0.78)');
+      shadowGrad.addColorStop(1, 'rgba(1, 3, 10, 0.95)');
+      ctx.fillStyle = shadowGrad;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      // Inner Rim Fresnel Highlight
+      ctx.strokeStyle = hexToRgba(biome.atmo, 0.45 * (state.atmo / 100));
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 6. Front Half of Planetary Rings (In Front of Planet)
+      if (state.rings > 2) {
+        drawRings(cx, cy, R, biome, false);
+      }
+
+      // 7. Orbiting Moons / Research Probes
+      drawSatellites(cx, cy, R);
+
+      // 8. Active Meteor Shower Particles
+      drawMeteors();
+
+      requestAnimationFrame(render);
+    }
+
+    function drawProceduralTerrain(cx, cy, R, biome) {
+      const waterThreshold = 0.25 + (state.water / 100) * 0.52;
+      const step = 11; // Optimized grid resolution for smooth 60fps rendering
+
+      for (let py = -R; py <= R; py += step) {
+        const rowHalfWidth = Math.sqrt(Math.max(0, R * R - py * py));
+        const lat = py / R; // -1 to 1
+
+        for (let px = -rowHalfWidth; px <= rowHalfWidth; px += step) {
+          // Spherical projection mapping
+          const lon = Math.asin(Math.max(-1, Math.min(1, px / (rowHalfWidth || 1)))) + state.rotationAngle;
+          const nx = Math.cos(lon) * Math.cos(lat) * 2.1 + 4.0;
+          const nz = Math.sin(lon) * Math.cos(lat) * 2.1 + 4.0;
+          const ny = lat * 2.1 + 4.0;
+
+          const elevation = fbm(nx + ny * 0.5, nz + ny * 0.5, state.seed);
+
+          if (elevation > waterThreshold) {
+            const isPeak = elevation > waterThreshold + 0.14;
+            ctx.fillStyle = isPeak ? biome.landHigh : biome.landLow;
+            ctx.beginPath();
+            ctx.arc(cx + px, cy + py, step * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    function drawSurfaceFlora(cx, cy, R) {
+      for (const f of state.flora) {
+        const effectiveLon = f.lon + state.rotationAngle;
+        const z = Math.cos(effectiveLon) * Math.cos(f.lat);
+
+        // Only draw flora on the front-facing hemisphere
+        if (z > 0.05) {
+          const x = cx + Math.sin(effectiveLon) * Math.cos(f.lat) * (R * 0.94);
+          const y = cy + Math.sin(f.lat) * (R * 0.94);
+          const pulse = 0.75 + 0.35 * Math.sin(frameTime * 3.5 + f.pulsePhase);
+          const scale = z * pulse;
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scale, scale);
+
+          // Bioluminescent glow aura
+          const glow = ctx.createRadialGradient(0, 0, 0.5, 0, 0, f.size * 2.4);
+          glow.addColorStop(0, f.color);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, f.size * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Core organism node
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, f.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawRings(cx, cy, R, biome, isBackHalf) {
+      const ringScale = 0.4 + (state.rings / 100) * 0.85;
+      const innerR = R * 1.28;
+      const outerR = R * (1.45 + ringScale * 0.72);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.tiltAngle);
+      ctx.scale(1, 0.32); // Isometric perspective tilt
+
+      const startAngle = isBackHalf ? Math.PI : 0;
+      const endAngle = isBackHalf ? Math.PI * 2 : Math.PI;
+
+      // Primary Ring Band
+      ctx.beginPath();
+      ctx.arc(0, 0, (innerR + outerR) * 0.5, startAngle, endAngle);
+      ctx.strokeStyle = biome.ringA;
+      ctx.lineWidth = (outerR - innerR) * 0.55;
+      ctx.stroke();
+
+      // Secondary Fine Cassini Division Ring
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR * 0.94, startAngle, endAngle);
+      ctx.strokeStyle = biome.ringB;
+      ctx.lineWidth = (outerR - innerR) * 0.16;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawSatellites(cx, cy, R) {
+      for (const sat of state.satellites) {
+        sat.angle += sat.speed;
+        const orbitRx = R * sat.orbitRadiusMult;
+        const orbitRy = orbitRx * 0.34;
+
+        const rawX = Math.cos(sat.angle) * orbitRx;
+        const rawY = Math.sin(sat.angle) * orbitRy;
+
+        // Rotate orbit by planetary tilt
+        const cosT = Math.cos(state.tiltAngle);
+        const sinT = Math.sin(state.tiltAngle);
+        const sx = cx + rawX * cosT - rawY * sinT;
+        const sy = cy + rawX * sinT + rawY * cosT;
+
+        ctx.save();
+        ctx.fillStyle = sat.color;
+        ctx.shadowColor = sat.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sat.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawMeteors() {
+      for (let i = state.meteors.length - 1; i >= 0; i--) {
+        const m = state.meteors[i];
+        m.x += m.vx;
+        m.y += m.vy;
+
+        const tailX = m.x - m.vx * 3.5;
+        const tailY = m.y - m.vy * 3.5;
+
+        const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.3, m.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        if (m.y >= m.targetY) {
+          // Impact flash
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          state.meteors.splice(i, 1);
+        }
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE POINTER CONTROLS (ORBIT & CLICK-TO-SEED FLORA)
+    // =========================================================================
+    let pointerDownPos = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      state.isDragging = true;
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.lastPointerX;
+      const dy = e.clientY - state.lastPointerY;
+      state.rotationAngle += dx * 0.0075;
+      state.dragVelocityX = dx * 0.003;
+      state.tiltAngle = Math.max(-0.65, Math.min(0.65, state.tiltAngle + dy * 0.003));
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+
+      // Detect crisp tap/click vs drag
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist < 6) {
+        handleCanvasTap(e.clientX, e.clientY);
+      }
+    });
+
+    function handleCanvasTap(px, py) {
+      const cx = width / 2;
+      const cy = height / 2 - (width < 640 ? 22 : 0);
+      const R = getPlanetRadius();
+      const dx = px - cx;
+      const dy = py - cy;
+      const distFromCenter = Math.hypot(dx, dy);
+
+      if (distFromCenter <= R) {
+        // Clicked on the planet surface -> plant bioluminescent flora at exact spot!
+        const lat = Math.asin(Math.max(-1, Math.min(1, dy / R)));
+        const rowR = Math.cos(lat) * R;
+        const localLon = Math.asin(Math.max(-1, Math.min(1, dx / (rowR || 1))));
+        const biome = BIOMES[state.biomeIndex];
+
+        state.flora.push({
+          lon: localLon - state.rotationAngle,
+          lat,
+          size: 4 + Math.random() * 6,
+          pulsePhase: Math.random() * Math.PI * 2,
+          color: biome.floraColors[Math.floor(Math.random() * biome.floraColors.length)],
+          type: 'spore'
+        });
+        updateTelemetryUI();
+        soundFX.playChime(1.2);
+        showToast('Bioluminescent Organism Seeded');
+      } else {
+        // Clicked in deep space -> launch a shooting star across that sector
+        state.meteors.push({
+          x: px,
+          y: py,
+          vx: (cx - px) * 0.04,
+          vy: (cy - py) * 0.04,
+          targetY: cy + (Math.random() - 0.5) * R,
+          length: 55,
+          alpha: 1,
+          color: '#38bdf8'
+        });
+        soundFX.playChime(0.8);
+      }
+    }
+
+    // =========================================================================
+    // 7. UI BINDINGS, LOCALSTORAGE CODEX & TELEMETRY UPDATES
+    // =========================================================================
+    const sliderWater = document.getElementById('sliderWater');
+    const sliderAtmo = document.getElementById('sliderAtmo');
+    const sliderRings = document.getElementById('sliderRings');
+    const sliderSpin = document.getElementById('sliderSpin');
+
+    function updateTelemetryUI() {
+      const biome = BIOMES[state.biomeIndex];
+      document.getElementById('planetNameDisplay').textContent = state.name;
+      const badge = document.getElementById('planetClassBadge');
+      badge.textContent = biome.name;
+      badge.style.color = biome.atmo;
+      badge.style.borderColor = hexToRgba(biome.atmo, 0.4);
+      badge.style.backgroundColor = hexToRgba(biome.atmo, 0.12);
+
+      document.getElementById('valWater').textContent = `${state.water}%`;
+      document.getElementById('valAtmo').textContent = `${state.atmo}%`;
+      document.getElementById('valRings').textContent = `${state.rings}%`;
+      document.getElementById('valSpin').textContent = `${state.spin}%`;
+
+      // Computed scientific telemetry readouts
+      const computedTemp = Math.round(biome.tempBase + (50 - state.water) * 0.6 + (state.atmo - 50) * 0.4);
+      const computedGrav = (0.45 + (state.rings / 100) * 0.6 + (state.water / 100) * 0.45).toFixed(2);
+      const computedBiomass = Math.min(100, Math.round((state.flora.length / 45) * 100));
+
+      document.getElementById('statTemp').textContent = `${computedTemp}°C`;
+      document.getElementById('statGrav').textContent = `${computedGrav} G`;
+      document.getElementById('statLife').textContent = `${computedBiomass}%`;
+
+      // Highlight active biome swatch
+      document.querySelectorAll('#biomeSwatches button').forEach((btn, idx) => {
+        if (idx === state.biomeIndex) {
+          btn.classList.add('border-2', 'border-white', 'scale-110');
+          btn.classList.remove('border-white/30');
+        } else {
+          btn.classList.remove('border-2', 'border-white', 'scale-110');
+          btn.classList.add('border', 'border-white/30');
+        }
+      });
+
+      soundFX.updateHarmonics(state.biomeIndex, state.atmo);
+    }
+
+    sliderWater.addEventListener('input', (e) => {
+      state.water = Number(e.target.value);
+      updateTelemetryUI();
+    });
+    sliderAtmo.addEventListener('input', (e) => {
+      state.atmo = Number(e.target.value);
+      updateTelemetryUI();
+    });
+    sliderRings.addEventListener('input', (e) => {
+      state.rings = Number(e.target.value);
+      updateTelemetryUI();
+    });
+    sliderSpin.addEventListener('input', (e) => {
+      state.spin = Number(e.target.value);
+      updateTelemetryUI();
+    });
+
+    document.querySelectorAll('#biomeSwatches button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.biomeIndex = Number(btn.dataset.biome);
+        // Recolor existing flora to match new biome radiation
+        const palette = BIOMES[state.biomeIndex].floraColors;
+        state.flora.forEach(f => {
+          f.color = palette[Math.floor(Math.random() * palette.length)];
+        });
+        updateTelemetryUI();
+        soundFX.playChime(1.0);
+        showToast(`Biome Shifted: ${BIOMES[state.biomeIndex].name}`);
+      });
+    });
+
+    document.getElementById('rerollNameBtn').addEventListener('click', () => {
+      state.name = generatePlanetName();
+      updateTelemetryUI();
+      soundFX.playChime(1.3);
+    });
+
+    document.getElementById('randomizeBtn').addEventListener('click', () => {
+      state.name = generatePlanetName();
+      state.seed = Math.random() * 1000;
+      state.biomeIndex = Math.floor(Math.random() * BIOMES.length);
+      state.water = Math.floor(15 + Math.random() * 75);
+      state.atmo = Math.floor(20 + Math.random() * 80);
+      state.rings = Math.floor(Math.random() * 100);
+      state.spin = Math.floor(15 + Math.random() * 70);
+      state.tiltAngle = (Math.random() - 0.5) * 0.7;
+
+      sliderWater.value = state.water;
+      sliderAtmo.value = state.atmo;
+      sliderRings.value = state.rings;
+      sliderSpin.value = state.spin;
+
+      state.flora = [];
+      seedAlienFlora(16 + Math.floor(Math.random() * 16));
+      spawnSatellites();
+      updateTelemetryUI();
+      soundFX.playWarpSound();
+      showToast(`Warped to ${state.name}`);
+    });
+
+    document.getElementById('btnSeedFlora').addEventListener('click', () => {
+      seedAlienFlora(12);
+      soundFX.playChime(1.25);
+      showToast('+12 Bioluminescent Spores Seeded');
+    });
+
+    document.getElementById('btnMeteor').addEventListener('click', () => {
+      triggerMeteorShower(12);
+      showToast('Meteor Shower Incoming');
+    });
+
+    document.getElementById('btnAurora').addEventListener('click', () => {
+      state.solarFlareTimer = 1.0;
+      soundFX.playWarpSound();
+      showToast('Geomagnetic Solar Flare Triggered');
+    });
+
+    // Audio Toggle
+    document.getElementById('audioToggleBtn').addEventListener('click', () => {
+      const active = soundFX.toggle();
+      const indicator = document.getElementById('audioIndicator');
+      const label = document.getElementById('audioLabel');
+      if (active) {
+        indicator.classList.remove('bg-slate-500');
+        indicator.classList.add('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+        label.textContent = 'SYNTH: ON';
+        soundFX.updateHarmonics(state.biomeIndex, state.atmo);
+        showToast('Cosmic Ambient Synth Online');
+      } else {
+        indicator.classList.add('bg-slate-500');
+        indicator.classList.remove('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+        label.textContent = 'SYNTH: OFF';
+      }
+    });
+
+    // =========================================================================
+    // 8. DISCOVERY CODEX (LOCALSTORAGE PERSISTENCE)
+    // =========================================================================
+    const STORAGE_KEY = 'exolab_saved_worlds_v1';
+
+    function getSavedWorlds() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCurrentWorld() {
+      const worlds = getSavedWorlds();
+      const entry = {
+        id: Date.now(),
+        name: state.name,
+        seed: state.seed,
+        biomeIndex: state.biomeIndex,
+        water: state.water,
+        atmo: state.atmo,
+        rings: state.rings,
+        spin: state.spin,
+        tiltAngle: state.tiltAngle,
+        floraCount: state.flora.length,
+        timestamp: new Date().toLocaleDateString()
+      };
+      worlds.unshift(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(worlds.slice(0, 20)));
+      renderCodexList();
+      soundFX.playChime(1.5);
+      showToast(`Logged ${state.name} to Codex`);
+    }
+
+    function loadSavedWorld(world) {
+      state.name = world.name;
+      state.seed = world.seed;
+      state.biomeIndex = world.biomeIndex;
+      state.water = world.water;
+      state.atmo = world.atmo;
+      state.rings = world.rings;
+      state.spin = world.spin;
+      state.tiltAngle = world.tiltAngle || -0.25;
+
+      sliderWater.value = state.water;
+      sliderAtmo.value = state.atmo;
+      sliderRings.value = state.rings;
+      sliderSpin.value = state.spin;
+
+      state.flora = [];
+      seedAlienFlora(world.floraCount || 15);
+      spawnSatellites();
+      updateTelemetryUI();
+      closeCodex();
+      soundFX.playWarpSound();
+      showToast(`Loaded ${world.name}`);
+    }
+
+    function renderCodexList() {
+      const worlds = getSavedWorlds();
+      document.getElementById('savedCountBadge').textContent = worlds.length;
+      const listEl = document.getElementById('savedPlanetsList');
+
+      if (worlds.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+            <p class="font-mono text-xs text-slate-400">NO EXOPLANETS LOGGED YET</p>
+            <p class="text-xs text-slate-500 mt-1">Terraform a world and press "LOG DISCOVERY" to archive its coordinates.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      worlds.forEach((w) => {
+        const biome = BIOMES[w.biomeIndex] || BIOMES[0];
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/40 transition-all flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full shrink-0 shadow-inner" style="background: radial-gradient(circle at 30% 30%, ${biome.landHigh}, ${biome.ocean}, ${biome.coreDark}); box-shadow: 0 0 12px ${hexToRgba(biome.atmo, 0.35)}"></div>
+            <div class="truncate">
+              <div class="font-display font-bold text-sm text-white truncate">${w.name}</div>
+              <div class="font-mono text-[10px] text-slate-400 flex items-center gap-2">
+                <span style="color:${biome.atmo}">${biome.name}</span>
+                <span>•</span>
+                <span>H2O ${w.water}%</span>
+              </div>
+            </div>
+          </div>
+          <button class="load-btn px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 font-mono text-xs border border-sky-400/30 shrink-0">
+            WARP
+          </button>
+        `;
+        card.querySelector('.load-btn').addEventListener('click', () => loadSavedWorld(w));
+        listEl.appendChild(card);
+      });
+    }
+
+    const codexModal = document.getElementById('codexModal');
+    function openCodex() {
+      renderCodexList();
+      codexModal.classList.remove('hidden');
+    }
+    function closeCodex() {
+      codexModal.classList.add('hidden');
+    }
+
+    document.getElementById('btnSaveWorld').addEventListener('click', saveCurrentWorld);
+    document.getElementById('logDrawerBtn').addEventListener('click', openCodex);
+    document.getElementById('closeCodexBtn').addEventListener('click', closeCodex);
+    document.getElementById('codexBackdrop').addEventListener('click', closeCodex);
+    document.getElementById('clearCodexBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderCodexList();
+      showToast('Codex Archive Purged');
+    });
+
+    // Toast feedback helper
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      resizeCanvas();
+      seedAlienFlora(18);
+      spawnSatellites();
+      updateTelemetryUI();
+      renderCodexList();
+      requestAnimationFrame(render);
+    };
+  </script>
+</body>
+</html>
