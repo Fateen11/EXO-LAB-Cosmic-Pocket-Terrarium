@@ -4,7 +4,7 @@ Sculpt alien worlds, plant bioluminescent flora, trigger cosmic events, and gene
 
 ## Quick Start
 
-1. Save or download `index.html`.
+1. Save or download `EXO-L-CPT.html`.
 2. Open `index.html` in any modern web browser (Chrome, Edge, Firefox, or Safari).
 3. Drag to orbit the planet, click or tap on the surface to seed life, and experiment with the terraforming controls.
 
